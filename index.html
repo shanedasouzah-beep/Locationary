@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Locationary — 2D Empty Parallax World</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas" aria-label="2D Empty Game Canvas"></canvas>
+
+  <div id="menu" role="dialog" aria-label="Main Menu">
+    <div class="menu-card">
+      <h1 class="menu-title">Locationary</h1>
+      <p class="menu-subtitle">2D Parallax Sandbox</p>
+      <div class="menu-actions">
+        <button id="btnBotMode" class="menu-btn menu-btn--primary" type="button">Bot Mode</button>
+        <button id="btnMultiplayer" class="menu-btn menu-btn--secondary" type="button">Multiplayer</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="botModeMenu" class="hidden" role="dialog" aria-label="Select Bot Difficulty">
+    <div class="menu-card">
+      <h2 class="menu-title">Bot Mode</h2>
+      <p class="menu-subtitle">Choose a difficulty</p>
+      <div class="menu-actions">
+        <button class="menu-btn menu-btn--secondary mode-btn" data-mode="one" type="button">
+          <span>1 Hider Mode</span>
+          <span class="mode-meta">1 Hider · 01:30</span>
+        </button>
+        <button class="menu-btn menu-btn--secondary mode-btn" data-mode="easy" type="button">
+          <span>Easy Mode</span>
+          <span class="mode-meta">3 Hiders · 02:20</span>
+        </button>
+        <button class="menu-btn menu-btn--primary mode-btn" data-mode="medium" type="button">
+          <span>Medium Mode</span>
+          <span class="mode-meta">5 Hiders · 03:00</span>
+        </button>
+        <button class="menu-btn menu-btn--secondary mode-btn" data-mode="difficult" type="button">
+          <span>Difficult Mode</span>
+          <span class="mode-meta">7 Hiders · 03:40</span>
+        </button>
+        <button id="btnBackFromModes" class="menu-btn menu-btn--ghost" type="button">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="multiplayerMenu" class="hidden" role="dialog" aria-label="Multiplayer Menu">
+    <div class="menu-card">
+      <h2 class="menu-title">Multiplayer</h2>
+      <p class="menu-subtitle">Choose how to play</p>
+      <div class="menu-actions">
+        <button id="btnJoinRoom" class="menu-btn menu-btn--secondary" type="button">Join Room</button>
+        <button id="btnCreateRoom" class="menu-btn menu-btn--primary" type="button">Create Room</button>
+        <button id="btnMatchmaking" class="menu-btn menu-btn--secondary" type="button">Matchmaking</button>
+        <button id="btnBackFromMultiplayer" class="menu-btn menu-btn--ghost" type="button">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="createRoomMenu" class="hidden" role="dialog" aria-label="Create Room">
+    <form id="createRoomForm" class="menu-card menu-card--form">
+      <h2 class="menu-title">Create Room</h2>
+      <p class="menu-subtitle">Configure your lobby</p>
+
+      <div class="form-group">
+        <label class="form-label" for="inputRoomName">Room Name</label>
+        <input
+          id="inputRoomName"
+          class="form-input"
+          type="text"
+          maxlength="28"
+          placeholder="Shadow Maze"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="inputRoomPassword">Password (Optional)</label>
+        <input
+          id="inputRoomPassword"
+          class="form-input"
+          type="password"
+          maxlength="32"
+          placeholder="Leave blank for public"
+        />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="inputMaxPlayers">Max Players</label>
+          <select id="inputMaxPlayers" class="form-input">
+            <option value="2">2 Players</option>
+            <option value="3">3 Players</option>
+            <option value="4">4 Players</option>
+            <option value="5" selected>5 Players</option>
+            <option value="6">6 Players</option>
+            <option value="7">7 Players</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="inputMatchTime">Match Time</label>
+          <select id="inputMatchTime" class="form-input">
+            <option value="auto" selected>Auto (Balanced)</option>
+            <option value="90">01:30</option>
+            <option value="120">02:00</option>
+            <option value="150">02:30</option>
+            <option value="180">03:00</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button id="btnConfirmCreateRoom" class="menu-btn menu-btn--primary" type="submit">Create Lobby</button>
+        <button id="btnBackFromCreateRoom" class="menu-btn menu-btn--ghost" type="button">Back</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="joinRoomMenu" class="hidden" role="dialog" aria-label="Join Room">
+    <div class="menu-card menu-card--form">
+      <div class="room-header-row">
+        <h2 class="menu-title">Join Room</h2>
+        <span id="roomRefreshIndicator" class="room-refresh-indicator" title="Auto-refreshing every 5s">
+          <span id="roomRefreshIcon" class="room-refresh-icon" aria-hidden="true">↻</span>
+          <span>5s</span>
+        </span>
+      </div>
+      <p class="menu-subtitle">Available lobbies</p>
+      <div id="roomList" class="room-list"></div>
+      <div class="menu-actions">
+        <button id="btnBackFromJoinRoom" class="menu-btn menu-btn--ghost" type="button">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lobbyMenu" class="hidden" role="dialog" aria-label="Lobby">
+    <div class="menu-card menu-card--form">
+      <h2 id="lobbyTitle" class="menu-title">Lobby</h2>
+      <p id="lobbyMeta" class="menu-subtitle"></p>
+      <div class="lobby-section-label">Players in Lobby</div>
+      <div id="lobbyPlayerList" class="lobby-players"></div>
+      <div class="menu-actions">
+        <button id="btnStartLobby" class="menu-btn menu-btn--primary hidden" type="button">Start Match</button>
+        <button id="btnLeaveLobby" class="menu-btn menu-btn--secondary" type="button">Leave Lobby</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="killerWheelOverlay" class="hidden" role="dialog" aria-label="Selecting Killer">
+    <div class="menu-card killer-wheel-card">
+      <h2 id="killerWheelTitle" class="menu-title">Selecting Killer...</h2>
+      <div class="wheel-wrap">
+        <div class="wheel-pointer" aria-hidden="true">▼</div>
+        <canvas id="killerWheelCanvas" width="300" height="300"></canvas>
+      </div>
+      <p id="killerWheelResult" class="killer-wheel-result">Spinning...</p>
+    </div>
+  </div>
+
+  <button id="btnSettings" class="settings-fab" type="button" aria-label="Settings">
+    <span>⚙</span>
+    <span>Settings</span>
+  </button>
+
+  <div id="settingsMenu" class="hidden" role="dialog" aria-label="Player Settings">
+    <form id="settingsForm" class="menu-card menu-card--form">
+      <h2 class="menu-title">Settings</h2>
+      <p class="menu-subtitle">Customize your player</p>
+
+      <div class="form-group">
+        <label class="form-label" for="inputUsername">Username</label>
+        <input
+          id="inputUsername"
+          class="form-input"
+          type="text"
+          maxlength="20"
+          placeholder="Player"
+        />
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Player Color (Red unavailable)</span>
+        <div id="colorSwatches" class="color-swatches">
+          <button class="color-swatch" type="button" data-color="#3b82f6" style="--swatch: #3b82f6" aria-label="Blue"></button>
+          <button class="color-swatch" type="button" data-color="#06b6d4" style="--swatch: #06b6d4" aria-label="Cyan"></button>
+          <button class="color-swatch" type="button" data-color="#10b981" style="--swatch: #10b981" aria-label="Emerald"></button>
+          <button class="color-swatch" type="button" data-color="#8b5cf6" style="--swatch: #8b5cf6" aria-label="Violet"></button>
+          <button class="color-swatch" type="button" data-color="#f59e0b" style="--swatch: #f59e0b" aria-label="Amber"></button>
+          <button class="color-swatch" type="button" data-color="#ec4899" style="--swatch: #ec4899" aria-label="Pink"></button>
+          <button class="color-swatch color-swatch--disabled" type="button" style="--swatch: #ef4444" title="Red is unavailable" aria-label="Red unavailable" disabled></button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-toggle" for="inputDebugMode">
+          <input id="inputDebugMode" type="checkbox" />
+          <span>Debug Mode (show coordinates &amp; controls)</span>
+        </label>
+      </div>
+
+      <div class="menu-actions">
+        <button class="menu-btn menu-btn--primary" type="submit">Save</button>
+        <button id="btnCloseSettings" class="menu-btn menu-btn--ghost" type="button">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="hud" class="hidden" aria-live="polite">
+    <div class="hud-title">Locationary</div>
+    <div class="hud-controls">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+      <span><kbd>Shift</kbd> Sprint</span>
+      <span><kbd>Mouse</kbd> Look / Parallax</span>
+      <span><kbd>R</kbd> Reset</span>
+    </div>
+    <div class="hud-stats" id="hudStats">pos (0, 0) · look (0, 0)</div>
+  </div>
+
+  <div id="minimapContainer" class="hidden" aria-label="Map Minimap">
+    <canvas id="minimapCanvas" width="170" height="170"></canvas>
+  </div>
+
+  <div id="gameStatus" class="hidden" aria-live="polite">
+    <div class="status-item">
+      <span class="status-label">Time</span>
+      <span id="matchTimer" class="status-value">02:00</span>
+    </div>
+    <div class="status-divider"></div>
+    <div class="status-item">
+      <span class="status-label">Hiders Left</span>
+      <span id="hidersLeft" class="status-value">5</span>
+    </div>
+    <div id="staminaItem" class="status-item hidden">
+      <span class="status-label">Stamina</span>
+      <div class="status-bar"><div id="staminaFill" class="status-bar-fill status-bar-fill--stamina"></div></div>
+    </div>
+    <div id="healthItem" class="status-item hidden">
+      <span class="status-label">Health</span>
+      <div class="status-bar"><div id="healthFill" class="status-bar-fill status-bar-fill--health"></div></div>
+    </div>
+  </div>
+
+  <div id="gameOver" class="hidden" role="dialog" aria-label="Match Result">
+    <div class="menu-card">
+      <h2 id="gameOverTitle" class="menu-title">Seeker Wins!</h2>
+      <p id="gameOverSubtitle" class="menu-subtitle"></p>
+      <div class="menu-actions">
+        <button id="btnPlayAgain" class="menu-btn menu-btn--primary" type="button">Play Again</button>
+        <button id="btnBackToMenu" class="menu-btn menu-btn--secondary" type="button">Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js" defer></script>
+</body>
+</html>

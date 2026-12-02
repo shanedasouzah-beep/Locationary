@@ -270,7 +270,25 @@
     }
   }
 
-  function generateMazeWalls() {
+  /**
+   * Seedable PRNG (mulberry32). Same seed => same sequence on every client.
+   */
+  function createSeededRandom(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function generateMazeWalls(seed) {
+    const rand =
+      typeof seed === "number" && Number.isFinite(seed)
+        ? createSeededRandom(seed)
+        : Math.random;
     const cols = CONFIG.mazeCols;
     const rows = CONFIG.mazeRows;
     const cellW = CONFIG.mapWidth / cols;
@@ -305,7 +323,7 @@
         continue;
       }
 
-      const [nr, nc, dir] = neighbors[Math.floor(Math.random() * neighbors.length)];
+      const [nr, nc, dir] = neighbors[Math.floor(rand() * neighbors.length)];
       if (dir === "up") grid[nr][nc].bottomWall = false;
       else if (dir === "down") grid[r][c].bottomWall = false;
       else if (dir === "left") grid[nr][nc].rightWall = false;
@@ -318,10 +336,10 @@
     // Braid ~22% of interior walls so the maze has loops and alternate paths
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        if (c < cols - 1 && grid[r][c].rightWall && Math.random() < 0.22) {
+        if (c < cols - 1 && grid[r][c].rightWall && rand() < 0.22) {
           grid[r][c].rightWall = false;
         }
-        if (r < rows - 1 && grid[r][c].bottomWall && Math.random() < 0.22) {
+        if (r < rows - 1 && grid[r][c].bottomWall && rand() < 0.22) {
           grid[r][c].bottomWall = false;
         }
       }
@@ -786,7 +804,7 @@
           state.radarFlash = 0;
           state.matchTimer = msg.duration || 180;
           state.lastTime = performance.now();
-          generateMazeWalls();
+          generateMazeWalls(msg.seed);
           resolveWallCollisions(state.player, CONFIG.playerRadius);
           updateStatusGui();
           hud.classList.toggle("hidden", !state.playerSettings.debugMode);
